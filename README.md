@@ -65,6 +65,8 @@ Full variable list:
 2. Add secrets in the dashboard: `GEMINI_API_KEY`, `RESEND_API_KEY`.
 3. Add the wildcard domain (see below).
 
+Step-by-step with a troubleshooting table: **[docs/render-checklist.md](docs/render-checklist.md)**.
+
 > The blueprint uses `plan: starter` on purpose. Render's **free plan cannot
 > attach a persistent disk**, and every user's page lives in that SQLite file —
 > on free the entire site would reset on each deploy. Budget for Starter, or
