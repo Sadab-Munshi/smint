@@ -7,17 +7,23 @@ Pages stay on `john.sm.int.yt`. No code changes needed.
 
 ## 1. Create the service
 
-Render Dashboard → **New +** → **Blueprint** → select `Sadab-Munshi/smint` → **Apply**.
+Render Dashboard → **New +** → **Web Service** → connect `Sadab-Munshi/smint`.
 
-The blueprint creates:
+Render detects the `Dockerfile` and switches to the **Docker** runtime
+automatically — that's the reliable path, because it skips stack detection
+entirely (otherwise the HTML/JS assets can get this repo misread as a Node app,
+which then runs `npm start` and crashes on repeat).
 
-| Item | Value |
+| Setting | Value |
 |---|---|
-| Plan | `starter` (required — free has no disks) |
-| Disk | `smint-data` → `/var/data` (1 GB) |
-| `DB_PATH` | `/var/data/smint.db` |
-| `BASE_DOMAIN` | `sm.int.yt` |
-| Health check | `/health` |
+| Language / Runtime | **Docker** (auto-detected — leave it) |
+| Dockerfile path | `./Dockerfile` |
+| Build command | **empty** |
+| Start command | **empty** (the image's `CMD` is authoritative) |
+| Instance type | **Starter** if you want a disk — free can't attach one |
+| Health check path | `/health` |
+
+Optional later: **New + → Blueprint** with `render.yaml` for the same setup as code.
 
 Verify: open `https://<service>.onrender.com/health` → `{"ok": true, "ai": false, ...}`
 
@@ -32,6 +38,10 @@ Dashboard → your service → **Environment**:
 | `GEMINI_API_KEY` | aistudio.google.com/apikey | Optional — demo mode without it |
 | `RESEND_API_KEY` | resend.com → API Keys | **Yes for real users** |
 | `MAIL_FROM` | must be a verified Resend sender | Yes, if using Resend |
+| `DB_PATH` | `/var/data/smint.db` | **Yes** if you attached a disk |
+| `BASE_DOMAIN` | `sm.int.yt` | Yes, for subdomain pages |
+| `PUBLIC_ORIGIN` | `https://sm.int.yt` | Recommended — pins link/canonical URLs |
+| `PATH_MODE` | `1` | Only if you can't attach a wildcard domain |
 
 Without `RESEND_API_KEY`, sign-in links print to the Render **Logs** tab and are
 also returned to the browser. Fine for you, unusable for visitors.

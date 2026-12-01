@@ -76,6 +76,10 @@ makes the runtime unambiguous.
 
 ### Use the Docker runtime
 
+> **This is the same fix that worked on Render:** a web service there
+> auto-detected the Dockerfile and deployed successfully. Docker sidesteps stack
+> detection on every host that supports it.
+
 1. Voroa → your service → **Settings**.
 2. Set **Runtime = Docker** (it builds from `Dockerfile` at the repo root).
 3. **Clear your custom Build Command** — the Dockerfile handles it. A custom

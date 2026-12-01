@@ -1,16 +1,16 @@
 services:
   - type: web
     name: smint
-    runtime: python
-    # Starter is required: the SQLite database must live on a persistent disk,
-    # and Render's free plan cannot attach one.
-    plan: starter
-    buildCommand: "pip install --no-cache-dir -r requirements.txt"
-    startCommand: "python3 app/server.py"
+    # Docker runtime: Render builds from ./Dockerfile and skips stack auto-detection,
+    # which prevents this repo being misread as a Node app (no package.json, but it
+    # does contain HTML/JS assets). The image's CMD is the start command.
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # The blueprint no longer declares a plan, so applying it won't try to change
+    # the instance type of a service you already created.
     healthCheckPath: /health
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.13.0"
 
       # Pages are served from <slug>.BASE_DOMAIN — set this to your domain.
       - key: BASE_DOMAIN
