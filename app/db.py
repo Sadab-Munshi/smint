@@ -73,6 +73,21 @@ CREATE INDEX IF NOT EXISTS idx_ai_usage ON ai_usage(created_at);
 """
 
 
+def is_on_mounted_disk():
+    """Heuristic: is DB_PATH inside a volume, or the container's own filesystem?
+
+    A mount point reports a different device than its parent directory. This
+    catches the common failure where DB_PATH points at a directory that merely
+    exists (created by the container) rather than a real attached disk.
+    """
+    directory = os.path.dirname(os.path.abspath(DB_PATH)) or "/"
+    parent = os.path.dirname(directory) or "/"
+    try:
+        return os.stat(directory).st_dev != os.stat(parent).st_dev
+    except OSError:
+        return False
+
+
 def preflight():
     """Fail early, with an actionable message, if the DB location is unusable."""
     directory = os.path.dirname(DB_PATH) or "."

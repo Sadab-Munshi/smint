@@ -228,7 +228,9 @@ class Handler(BaseHTTPRequestHandler):
         return f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
 
     # ---------- routing ----------
-    def doctype(self):
+    def do_HEAD(self):
+        # Health checks (Render, uptime monitors) use HEAD. Without this,
+        # BaseHTTPRequestHandler answers 501 and monitors report the service down.
         self.do_GET()
 
     def effective_host(self):
@@ -245,7 +247,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/health":
             return self.json(200, {"ok": True, "ai": ai.is_configured(),
-                                   "base_domain": BASE_DOMAIN})
+                                   "base_domain": BASE_DOMAIN,
+                                   "path_mode": PATH_MODE})
 
         # tenant subdomain → public page
         slug = slug_from_host(host)
@@ -333,7 +336,8 @@ class Handler(BaseHTTPRequestHandler):
                 f'<code>{escape_html(slug)}</code> has not been claimed yet. '
                 "Want this name?", f"https://{BASE_DOMAIN}"),
                 ctype="text/html; charset=utf-8")
-        db.bump_view(slug)
+        if self.command == "GET":
+            db.bump_view(slug)
         base_url = PUBLIC_ORIGIN or (f"https://{BASE_DOMAIN}" if BASE_DOMAIN != "localhost" else "")
         self.send(200, page_view.render_page(
             page, BASE_DOMAIN, base_url=base_url,
@@ -616,6 +620,11 @@ def main():
     if not os.environ.get("DB_PATH"):
         log("[warning] DB_PATH not set - using the app directory. On a host with an "
             "ephemeral filesystem, users and pages are lost on redeploy.")
+    if not db.is_on_mounted_disk():
+        log("[warning] " + os.path.dirname(db.DB_PATH) + " is not a mounted disk - it "
+            "looks like part of the container filesystem. Users and pages will be "
+            "WIPED on every redeploy. Attach a persistent disk and set DB_PATH to a "
+            "path inside it.")
     log(f"Page mode: {'path (/p/<slug>)' if PATH_MODE else 'subdomain (<slug>.%s)' % BASE_DOMAIN}")
     log(f"Gemini: {'configured' if ai.is_configured() else 'NOT configured (demo mode)'}")
     if not os.environ.get("RESEND_API_KEY"):
