@@ -1,0 +1,19 @@
+# runtime data — never commit the database
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# python
+__pycache__/
+*.py[cod]
+
+# local tooling
+.cache/
+.npm/
+shots/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/

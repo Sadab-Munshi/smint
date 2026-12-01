@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smint — your name, your page, your link</title>
+<meta name="description" content="One link in bio. Claim your own subdomain and build a page in seconds — describe yourself and AI designs it for you.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#06070b; --panel:rgba(255,255,255,.04); --panel2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+    --text:#eef2f9; --muted:#8e9ab1; --mint:#7ff0c4; --sky:#63d2ff; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif,
+    "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";
+    background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .glow{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;opacity:.5}
+  .g1{width:680px;height:680px;top:-360px;left:-160px;background:radial-gradient(circle,#1d6b58,transparent 66%)}
+  .g2{width:600px;height:600px;top:-300px;right:-180px;background:radial-gradient(circle,#2a4a8c,transparent 66%)}
+  .g3{width:560px;height:560px;bottom:-360px;left:34%;background:radial-gradient(circle,#4a2b73,transparent 68%)}
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(6,7,11,.72);
+    backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+  .topbar-inner{max-width:1060px;margin:0 auto;padding:14px 22px;display:flex;
+    align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:780;font-size:18px;letter-spacing:-.02em}
+  .logo{width:32px;height:32px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;border-radius:10px;display:grid;place-items:center;font-size:16px;
+    background:linear-gradient(140deg,var(--mint),var(--sky) 62%,var(--violet));
+    box-shadow:0 8px 22px rgba(99,210,255,.28)}
+  .btn{border:0;cursor:pointer;font-family:inherit;font-weight:700;border-radius:12px;
+    font-size:14px;padding:11px 20px;transition:.16s;white-space:nowrap;
+    background:linear-gradient(135deg,var(--mint),var(--sky));color:#06121a;
+    box-shadow:0 10px 24px -10px rgba(99,210,255,.7);text-decoration:none;display:inline-block}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line2);
+    box-shadow:none;font-weight:600}
+  .btn.ghost:hover{background:var(--panel2)}
+  .wrap{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:0 22px 90px}
+
+  /* hero */
+  .hero{text-align:center;padding:74px 0 20px;max-width:820px;margin:0 auto}
+  .tagpill{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:650;
+    letter-spacing:.04em;color:var(--mint);background:rgba(127,240,196,.09);
+    border:1px solid rgba(127,240,196,.28);padding:7px 14px;border-radius:999px;margin-bottom:22px}
+  h1{margin:0 0 20px;font-size:clamp(38px,6.6vw,66px);line-height:1.03;
+    letter-spacing:-.038em;font-weight:800}
+  h1 .grad{background:linear-gradient(104deg,var(--mint) 4%,var(--sky) 48%,var(--violet) 96%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:0 auto;max-width:560px;color:var(--muted);font-size:clamp(15px,1.9vw,17.5px);line-height:1.65}
+
+  /* claim card */
+  .claim{margin:36px auto 0;max-width:600px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+    border:1px solid var(--line2);border-radius:22px;padding:16px;
+    box-shadow:0 30px 70px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);
+    backdrop-filter:blur(12px)}
+  .claim-row{display:flex;gap:10px;align-items:stretch}
+  .slugfield{flex:1;display:flex;align-items:center;gap:0;background:rgba(4,7,12,.66);
+    border:1px solid var(--line);border-radius:13px;padding:0 14px;transition:.16s;min-width:0}
+  .slugfield:focus-within{border-color:rgba(127,240,196,.55);box-shadow:0 0 0 4px rgba(127,240,196,.1)}
+  .slugfield input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15.5px;padding:15px 0}
+  .slugfield input::placeholder{color:#5f6b80;font-family:inherit}
+  .suffix{color:#5f6b80;font-size:13.5px;white-space:nowrap;padding-left:3px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .claim-note{margin:12px 4px 0;font-size:12.5px;color:#6d7a92;display:flex;
+    align-items:center;gap:7px;min-height:18px}
+  .claim-note.ok{color:var(--mint)}
+  .claim-note.bad{color:#ff7b8a}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+
+  /* live example */
+  .examples{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .chip{font-size:12.5px;font-weight:600;color:var(--muted);background:var(--panel);
+    border:1px solid var(--line);padding:7px 13px;border-radius:999px;cursor:pointer;
+    font-family:inherit;transition:.15s}
+  .chip:hover{color:var(--text);border-color:var(--line2);background:var(--panel2)}
+
+  /* features */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:74px}
+  .feature{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:23px}
+  .feature .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    font-size:18px;background:rgba(127,240,196,.1);border:1px solid rgba(127,240,196,.2);
+    margin-bottom:14px}
+  .feature h3{margin:0 0 7px;font-size:15.5px;letter-spacing:-.015em;font-weight:720}
+  .feature p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+
+  /* how it works */
+  .steps{margin-top:74px}
+  .steps h2{text-align:center;font-size:clamp(24px,3.4vw,32px);letter-spacing:-.03em;margin:0 0 34px}
+  .stepgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{position:relative;padding:24px 22px;border-radius:18px;background:var(--panel);
+    border:1px solid var(--line)}
+  .step .num{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mint);
+    text-transform:uppercase;margin-bottom:10px}
+  .step h3{margin:0 0 7px;font-size:16px;letter-spacing:-.015em}
+  .step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .step code{background:rgba(255,255,255,.07);padding:2px 7px;border-radius:6px;
+    font-size:12.5px;color:#c9d4ea}
+
+  /* demo strip */
+  .demo{margin-top:74px;display:grid;grid-template-columns:1fr 340px;gap:26px;align-items:center;
+    background:linear-gradient(150deg,rgba(127,240,196,.08),rgba(99,210,255,.04) 52%,transparent);
+    border:1px solid rgba(127,240,196,.22);border-radius:22px;padding:30px}
+  .demo h2{margin:0 0 10px;font-size:22px;letter-spacing:-.025em}
+  .demo p{margin:0 0 8px;color:var(--muted);font-size:14px;line-height:1.65}
+  .demo code{background:rgba(0,0,0,.4);padding:3px 8px;border-radius:6px;color:var(--mint);
+    font-size:13px}
+  .phoneposter{border-radius:20px;background:linear-gradient(160deg,#141a26,#080a10);
+    border:1px solid var(--line2);padding:20px 18px;text-align:center;font-size:13px}
+  .phoneposter .pav{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.08);
+    display:grid;place-items:center;font-size:24px;margin:0 auto 10px}
+  .phoneposter .pname{font-weight:750;font-size:15px;margin-bottom:2px}
+  .phoneposter .phead{color:var(--mint);font-size:11.5px;font-weight:600;margin-bottom:12px}
+  .pcard{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;
+    padding:9px 12px;text-align:left;font-size:12px;font-weight:600;margin-bottom:7px;
+    display:flex;justify-content:space-between;color:#dfe6f2}
+  .pcard span:last-child{color:#5f6b80}
+
+  footer{margin-top:80px;text-align:center;color:#4f5b70;font-size:12.5px;line-height:1.9}
+  footer a{color:#7e8aa1;text-decoration:none}
+  footer a:hover{color:var(--mint)}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:22px;
+    background:rgba(4,6,10,.8);backdrop-filter:blur(7px)}
+  .modal.show{display:grid}
+  .modal-card{background:linear-gradient(165deg,#151b26,#0b0e14);border:1px solid var(--line2);
+    border-radius:22px;padding:28px;max-width:400px;width:100%;
+    box-shadow:0 40px 100px rgba(0,0,0,.85);animation:rise .3s cubic-bezier(.22,1,.36,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .modal-card h3{margin:0 0 6px;font-size:19px;letter-spacing:-.025em}
+  .modal-card p{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .modal-card label{display:block;font-size:11.5px;font-weight:750;letter-spacing:.08em;
+    text-transform:uppercase;color:#71809a;margin-bottom:7px}
+  .modal-card input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(4,7,12,.66);color:var(--text);font-family:inherit;font-size:15px;outline:0}
+  .modal-card input:focus{border-color:rgba(127,240,196,.55)}
+  .modal-actions{display:flex;gap:9px;margin-top:18px}
+  .modal-actions .btn{flex:1;text-align:center;justify-content:center}
+  .devlink{margin-top:16px;padding:13px;border-radius:12px;background:rgba(245,197,66,.1);
+    border:1px solid rgba(245,197,66,.32);font-size:12.5px;color:#f5d98a;line-height:1.6;
+    word-break:break-all;display:none}
+  .devlink.show{display:block}
+  .devlink a{color:#ffe9a8}
+  .err{margin-top:12px;font-size:13px;color:#ff7b8a;display:none;font-weight:550}
+  .err.show{display:block}
+
+  .toast-wrap{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:99;
+    display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+  .toast{background:rgba(16,21,30,.97);border:1px solid var(--line2);color:var(--text);
+    font-size:13.5px;font-weight:600;padding:11px 18px;border-radius:11px;
+    box-shadow:0 16px 40px rgba(0,0,0,.6);animation:rise .26s ease}
+
+  @media (max-width:860px){
+    .features,.stepgrid{grid-template-columns:1fr}
+    .demo{grid-template-columns:1fr}
+    .demo .phoneposter{max-width:320px;margin:0 auto}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 16px 70px}
+    .hero{padding:48px 0 12px}
+    .claim-row{flex-direction:column}
+    .claim .btn{padding:15px 20px;text-align:center}
+    .features,.steps,.demo{margin-top:56px}
+    .demo{padding:22px}
+    .modal-card{padding:22px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><div class="logo">✨</div><span>Smint</span></div>
+    <button class="btn ghost" id="signinBtn" type="button">Sign in</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="tagpill"><span>✦</span> AI builds it in seconds</div>
+    <h1>One link.<br><span class="grad">Your own name.</span></h1>
+    <p class="sub">Claim <b>yourname</b> and get a page that lives on its own subdomain. Describe yourself in a sentence — AI designs the whole page. Edit anything, instantly.</p>
+  </section>
+
+  <div class="claim">
+    <form class="claim-row" id="claimForm" autocomplete="off" novalidate>
+      <div class="slugfield">
+        <input id="slugInput" type="text" placeholder="yourname" maxlength="32"
+               spellcheck="false" autocapitalize="off" aria-label="Your page name">
+        <span class="suffix" id="suffix">.sm.int.yt</span>
+      </div>
+      <button class="btn" id="claimBtn" type="submit">Claim my page →</button>
+    </form>
+    <div class="claim-note" id="claimNote">
+      <span class="dot"></span><span>Free · no password · sign in by email</span>
+    </div>
+  </div>
+
+  <div class="examples">
+    <button class="chip" type="button" data-slug="john">john</button>
+    <button class="chip" type="button" data-slug="aria">aria</button>
+    <button class="chip" type="button" data-slug="studio">studio</button>
+    <button class="chip" type="button" data-slug="dev">dev</button>
+  </div>
+
+  <section class="features">
+    <div class="feature">
+      <div class="ico">🌐</div>
+      <h3>Your own subdomain</h3>
+      <p>Not a path on someone else's site. <code>john.sm.int.yt</code> is yours, with a real TLS certificate.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">🤖</div>
+      <h3>Describe it, done</h3>
+      <p>Tell the AI who you are and what you do. It writes the copy, picks a theme and lays out your links.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">⚡</div>
+      <h3>Instant edits</h3>
+      <p>Every change saves as you type and shows in a live phone preview. No build step, no publish button.</p>
+    </div>
+  </section>
+
+  <section class="steps">
+    <h2>Three steps, about a minute</h2>
+    <div class="stepgrid">
+      <div class="step">
+        <div class="num">Step 01</div>
+        <h3>Claim your name</h3>
+        <p>Pick a name and confirm it with a sign-in link sent to your email. Takes one tap.</p>
+      </div>
+      <div class="step">
+        <div class="num">Step 02</div>
+        <h3>Describe yourself</h3>
+        <p>"I'm a photographer in Kolkata, minimal dark vibe, booking shoots." The AI builds the page.</p>
+      </div>
+      <div class="step">
+        <div class="num">Step 03</div>
+        <h3>Share the link</h3>
+        <p>Your page is live at <code>yourname.sm.int.yt</code> the moment you claim it — edits go live instantly.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo">
+    <div>
+      <h2>Works without a design bone in your body</h2>
+      <p>No keys to add, no API to learn. Sign in, describe yourself, and rewrite any part by hand if the AI gets it wrong.</p>
+      <p>Six themes, click tracking on every link, and an email-capture block so your page earns its keep.</p>
+      <a class="btn" href="#claimForm" id="demoBtn" style="margin-top:16px">Start with my name</a>
+    </div>
+    <div class="phoneposter" aria-hidden="true">
+      <div class="pav">📷</div>
+      <div class="pname">aria</div>
+      <div class="phead">Photographer · Kolkata</div>
+      <div class="pcard"><span>Book a shoot</span><span>→</span></div>
+      <div class="pcard"><span>Portfolio</span><span>→</span></div>
+      <div class="pcard"><span>Prints</span><span>→</span></div>
+      <div class="pcard"><span>Instagram</span><span>→</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Built on Render · pages at <b style="color:#7e8aa1">&lt;name&gt;.sm.int.yt</b></div>
+    <div><a href="/health">status</a></div>
+  </footer>
+</div>
+
+<div class="modal" id="signinModal" role="dialog" aria-modal="true" aria-labelledby="signinTitle">
+  <div class="modal-card">
+    <h3 id="signinTitle">Sign in</h3>
+    <p id="signinSub">We'll email you a link. No password to remember.</p>
+    <label for="emailInput">Email address</label>
+    <input id="emailInput" type="email" placeholder="you@email.com" autocomplete="email">
+    <div class="err" id="signinErr"></div>
+    <div class="devlink" id="devLink"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancelSignin" type="button">Cancel</button>
+      <button class="btn" id="sendLink" type="button">Send link</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const state = { baseDomain: "sm.int.yt", pendingSlug: "" };
+
+  function toast(msg) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    $("toasts").appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  function setNote(text, kind) {
+    const note = $("claimNote");
+    note.className = "claim-note" + (kind ? " " + kind : "");
+    note.innerHTML = '<span class="dot"></span><span></span>';
+    note.lastElementChild.textContent = text;
+  }
+
+  // server tells us the real domain so localhost shows /p/<slug>
+  fetch("/api/me").then((r) => r.json()).then((data) => {
+    if (data.base_domain) {
+      state.baseDomain = data.base_domain;
+      $("suffix").textContent = data.base_domain === "localhost"
+        ? "  (local)" : "." + data.base_domain;
+    }
+    if (data.user) window.location.href = "/app";
+  }).catch(() => {});
+
+  const slugInput = $("slugInput");
+  slugInput.addEventListener("input", () => {
+    slugInput.value = slugInput.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
+    setNote("Free · no password · sign in by email");
+  });
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      slugInput.value = chip.dataset.slug;
+      slugInput.focus();
+    });
+  });
+
+  function openSignin(slug) {
+    state.pendingSlug = slug || "";
+    $("signinErr").classList.remove("show");
+    $("devLink").classList.remove("show");
+    $("signinTitle").textContent = slug ? "Claim " + slug : "Sign in";
+    $("signinSub").textContent = slug
+      ? "We'll email a link to confirm " + slug + " is yours."
+      : "We'll email you a link. No password to remember.";
+    $("signinModal").classList.add("show");
+    $("emailInput").focus();
+  }
+
+  $("signinBtn").addEventListener("click", () => openSignin(""));
+  $("demoBtn").addEventListener("click", (ev) => { ev.preventDefault(); slugInput.focus(); });
+
+  $("claimForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const slug = slugInput.value.trim();
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(slug)) {
+      setNote("Use 2–32 lowercase letters, numbers or hyphens", "bad");
+      slugInput.focus();
+      return;
+    }
+    localStorage.setItem("smint_claim", slug);
+    openSignin(slug);
+  });
+
+  $("cancelSignin").addEventListener("click", () => $("signinModal").classList.remove("show"));
+  $("signinModal").addEventListener("click", (ev) => {
+    if (ev.target === $("signinModal")) $("signinModal").classList.remove("show");
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") $("signinModal").classList.remove("show");
+  });
+
+  async function requestLink() {
+    const email = $("emailInput").value.trim();
+    const err = $("signinErr");
+    err.classList.remove("show");
+    if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)) {
+      err.textContent = "Enter a valid email address";
+      err.classList.add("show");
+      return;
+    }
+    const btn = $("sendLink");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    try {
+      const res = await fetch("/api/auth/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not send the link");
+      $("signinSub").textContent = data.message || "Check your inbox for the sign-in link.";
+      if (data.dev_link) {
+        const box = $("devLink");
+        box.innerHTML = "Email isn't configured on this server yet. " +
+          '<a href="' + data.dev_link + '">Open your editor →</a>';
+        box.classList.add("show");
+      } else {
+        $("emailInput").value = "";
+      }
+    } catch (e) {
+      err.textContent = e.message;
+      err.classList.add("show");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send link";
+    }
+  }
+
+  $("sendLink").addEventListener("click", requestLink);
+  $("emailInput").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { ev.preventDefault(); requestLink(); }
+  });
+})();
+</script>
+</body>
+</html>

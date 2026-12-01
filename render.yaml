@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: smint
+    runtime: python
+    # Starter is required: the SQLite database must live on a persistent disk,
+    # and Render's free plan cannot attach one.
+    plan: starter
+    buildCommand: "pip install --no-cache-dir -r requirements.txt"
+    startCommand: "python3 app/server.py"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"
+
+      # Pages are served from <slug>.BASE_DOMAIN — set this to your domain.
+      - key: BASE_DOMAIN
+        value: sm.int.yt
+
+      - key: APP_NAME
+        value: Smint
+
+      # SQLite lives on the mounted disk below.
+      - key: DB_PATH
+        value: /var/data/smint.db
+
+      # Gemini: paste your key from https://aistudio.google.com/apikey
+      # Without it the app runs in demo mode (prompt-aware sample pages).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+
+      # Transactional email for magic-link sign-in (https://resend.com).
+      # Without it, sign-in links are printed to the Render log instead.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: Smint <login@sm.int.yt>
+
+      # AI abuse guards (Gemini's free tier is shared by every user of your key)
+      - key: AI_PER_USER_DAILY
+        value: "15"
+      - key: AI_GLOBAL_HOURLY
+        value: "40"
+
+    disk:
+      name: smint-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,5 @@
+# No third-party packages are required.
+#
+# Everything runs on the Python standard library, including the Gemini client
+# (urllib) and the send-email client (urllib). This file exists so hosts like
+# Render have a valid build step.

@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your page · Smint</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#06070b;--panel:rgba(255,255,255,.04);--panel2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+    --text:#eef2f9;--muted:#8e9ab1;--mint:#7ff0c4;--sky:#63d2ff;--violet:#a78bfa;--danger:#ff7b8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif,
+    "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";
+    background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .glow{position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:0;opacity:.42}
+  .g1{width:600px;height:600px;top:-340px;left:-140px;background:radial-gradient(circle,#1d6b58,transparent 66%)}
+  .g2{width:560px;height:560px;top:-300px;right:-160px;background:radial-gradient(circle,#2a4a8c,transparent 66%)}
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(6,7,11,.76);backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,255,255,.07)}
+  .topbar-inner{max-width:1240px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;
+    justify-content:space-between;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:780;font-size:17px;letter-spacing:-.02em}
+  .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;
+    background:linear-gradient(140deg,var(--mint),var(--sky) 62%,var(--violet))}
+  .tb-right{display:flex;align-items:center;gap:9px}
+  .who{font-size:12.5px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  .btn{border:0;cursor:pointer;font-family:inherit;font-weight:700;border-radius:11px;font-size:13.5px;
+    padding:10px 17px;transition:.15s;white-space:nowrap;background:linear-gradient(135deg,var(--mint),var(--sky));
+    color:#06121a;text-decoration:none;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line2);font-weight:600}
+  .btn.ghost:hover{background:var(--panel2)}
+  .btn.sm{padding:8px 13px;font-size:12.5px;border-radius:9px}
+  .btn.ai{background:linear-gradient(135deg,var(--violet),var(--sky))}
+
+  .shell{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:26px 22px 90px;
+    display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:26px;align-items:start}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+  .panel h2{margin:0 0 4px;font-size:15.5px;letter-spacing:-.015em}
+  .panel .hint{margin:0 0 16px;color:var(--muted);font-size:12.5px;line-height:1.55}
+
+  label.fl{display:block;font-size:11px;font-weight:760;letter-spacing:.08em;text-transform:uppercase;
+    color:#71809a;margin:14px 0 6px}
+  input.tf,select.tf,textarea.tf{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(4,7,12,.6);color:var(--text);font-family:inherit;font-size:14px;outline:0;transition:.15s}
+  input.tf:focus,textarea.tf:focus,select.tf:focus{border-color:rgba(127,240,196,.5);
+    box-shadow:0 0 0 3px rgba(127,240,196,.09)}
+  textarea.tf{resize:vertical;min-height:74px;line-height:1.55}
+  select.tf{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e9ab1' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 11px center;background-size:14px;padding-right:34px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .slugrow{display:flex;align-items:center;background:rgba(4,7,12,.6);border:1px solid var(--line);
+    border-radius:11px;padding:0 12px}
+  .slugrow input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;padding:11px 0}
+  .slugrow span{color:#5f6b80;font-size:12.5px;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
+
+  /* AI box */
+  .aibox{background:linear-gradient(150deg,rgba(167,139,250,.13),rgba(99,210,255,.06) 55%,transparent);
+    border:1px solid rgba(167,139,250,.3)}
+  .aibox h2{display:flex;align-items:center;gap:8px}
+  .aibox textarea{min-height:88px}
+  .aibar{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .airight{margin-left:auto;font-size:12px;color:var(--muted)}
+  .badge{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;background:rgba(167,139,250,.18);color:#c9b8ff}
+  .badge.demo{background:rgba(245,197,66,.16);color:#f5d98a}
+
+  /* sections */
+  .sec{display:flex;gap:12px;align-items:flex-start;background:rgba(4,7,12,.42);
+    border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:10px;transition:.15s}
+  .sec:hover{border-color:var(--line2)}
+  .sec .drag{color:#4f5b70;font-size:15px;cursor:grab;padding-top:9px;user-select:none;flex:none}
+  .sec .fields{flex:1;min-width:0;display:grid;gap:8px}
+  .sec input,.sec select,.sec textarea{width:100%;padding:8px 10px;border-radius:8px;
+    border:1px solid var(--line);background:rgba(0,0,0,.36);color:var(--text);font-family:inherit;
+    font-size:13px;outline:0}
+  .sec input:focus,.sec textarea:focus,.sec select:focus{border-color:rgba(127,240,196,.45)}
+  .sec textarea{resize:vertical;min-height:52px}
+  .sec .secrow{display:grid;grid-template-columns:104px 1fr;gap:8px}
+  .sec .acts{display:flex;flex-direction:column;gap:5px;flex:none}
+  .sq{width:28px;height:28px;display:grid;place-items:center;background:none;border:1px solid transparent;
+    border-radius:7px;color:#7e8aa1;cursor:pointer;font-size:13px;line-height:1;transition:.14s}
+  .sq:hover{background:var(--panel2);border-color:var(--line);color:var(--text)}
+  .sq.del:hover{color:var(--danger);border-color:rgba(255,123,138,.4);background:rgba(255,123,138,.1)}
+  .addsec{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .addsec button{font-family:inherit;font-size:12.5px;font-weight:620;color:var(--muted);
+    background:var(--panel2);border:1px solid var(--line);padding:8px 12px;border-radius:9px;cursor:pointer;transition:.14s}
+  .addsec button:hover{color:var(--text);border-color:var(--line2);background:rgba(255,255,255,.1)}
+
+  /* preview */
+  .previewcol{position:sticky;top:76px}
+  .phone{background:linear-gradient(165deg,#151b26,#0a0d13);border:1px solid var(--line2);
+    border-radius:30px;padding:11px;box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+  .phone-inner{border-radius:22px;overflow:hidden;background:#000;position:relative}
+  .phone iframe{width:100%;height:600px;border:0;display:block;background:#0b0e14}
+  .notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:74px;height:5px;
+    border-radius:99px;background:rgba(255,255,255,.16);z-index:2}
+  .preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+  .preview-head .lbl{font-size:11px;font-weight:760;letter-spacing:.09em;text-transform:uppercase;color:#71809a}
+  .livepill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+    color:var(--mint);background:rgba(127,240,196,.1);border:1px solid rgba(127,240,196,.26);
+    padding:3px 9px;border-radius:99px}
+  .livepill .d{width:5px;height:5px;border-radius:50%;background:var(--mint)}
+  .share{margin-top:13px;display:flex;gap:7px}
+  .share input{flex:1;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
+    background:rgba(4,7,12,.6);color:var(--mint);font-family:ui-monospace,Menlo,monospace;
+    font-size:12px;outline:0}
+  .published{margin-top:11px;display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted)}
+  .switch{position:relative;width:40px;height:22px;border-radius:99px;background:rgba(255,255,255,.14);
+    border:1px solid var(--line2);cursor:pointer;flex:none;transition:.18s;padding:0}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#fff;transition:.18s}
+  .switch.on{background:rgba(127,240,196,.4);border-color:rgba(127,240,196,.6)}
+  .switch.on::after{left:20px;background:var(--mint)}
+
+  /* gate / claim */
+  .gate{position:relative;z-index:1;max-width:430px;margin:0 auto;padding:56px 22px 80px;text-align:center}
+  .gate h1{margin:0 0 10px;font-size:26px;letter-spacing:-.03em}
+  .gate p{margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.65}
+  .gate .card{background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:26px;
+    text-align:left;box-shadow:0 24px 60px -30px #000}
+  .gate input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(4,7,12,.66);color:var(--text);font-family:ui-monospace,Menlo,monospace;
+    font-size:16px;outline:0;text-align:center}
+  .gate input:focus{border-color:rgba(127,240,196,.55);box-shadow:0 0 0 4px rgba(127,240,196,.1)}
+  .gatenote{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center;min-height:18px}
+  .gatenote.bad{color:var(--danger)}
+  .gatenote.ok{color:var(--mint)}
+  .hidden{display:none!important}
+  .err{margin-top:10px;font-size:12.5px;color:var(--danger);display:none;font-weight:550}
+  .err.show{display:block}
+
+  .toast-wrap{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:99;
+    display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+  .toast{background:rgba(16,21,30,.97);border:1px solid var(--line2);color:var(--text);font-size:13px;
+    font-weight:600;padding:10px 17px;border-radius:11px;box-shadow:0 16px 40px rgba(0,0,0,.6);
+    animation:rise .24s ease}
+  .toast.bad{border-color:rgba(255,123,138,.5);color:#ffb3bc}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  @media (max-width:1080px){
+    .shell{grid-template-columns:1fr}
+    .previewcol{position:static;order:-1}
+    .phone iframe{height:520px}
+  }
+  @media (max-width:600px){
+    .shell{padding:18px 15px 70px}
+    .topbar-inner{padding:11px 15px}
+    .who{display:none}
+    .panel{padding:16px}
+    .row2{grid-template-columns:1fr}
+    .sec .secrow{grid-template-columns:1fr}
+    .phone iframe{height:460px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glow g1"></div><div class="glow g2"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><div class="logo">✨</div><span>Smint</span></div>
+    <div class="tb-right">
+      <span class="who" id="whoami"></span>
+      <a class="btn ghost sm" id="viewLive" href="#" target="_blank" rel="noopener">View live ↗</a>
+      <button class="btn ghost sm" id="signoutBtn" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<!-- sign-in gate -->
+<div class="gate" id="gate">
+  <h1 id="gateTitle">Signing you in…</h1>
+  <p id="gateText">One moment.</p>
+</div>
+
+<!-- claim a name -->
+<div class="gate hidden" id="claimGate">
+  <h1>Claim your name</h1>
+  <p>This becomes your address. You can change it later.</p>
+  <div class="card">
+    <input id="claimSlug" type="text" placeholder="yourname" maxlength="32"
+           spellcheck="false" autocapitalize="off">
+    <div class="gatenote" id="claimNote">Lowercase letters, numbers and hyphens</div>
+    <button class="btn" id="claimBtn" type="button" style="width:100%;margin-top:12px">Claim it</button>
+  </div>
+</div>
+
+<!-- editor -->
+<main class="shell hidden" id="editor">
+  <div>
+    <div class="panel aibox">
+      <h2>Build with AI <span class="badge" id="aiBadge">Gemini</span></h2>
+      <p class="hint">Describe who you are and what belongs on your page. It writes the copy, picks a theme and lays out your links — then you can edit anything.</p>
+      <textarea class="tf" id="aiPrompt" placeholder="I'm a photographer in Kolkata. Minimal dark vibe. Booking shoots, selling prints, posting behind-the-scenes on Instagram."></textarea>
+      <div class="aibar">
+        <button class="btn ai" id="aiBtn" type="button">✨ Generate my page</button>
+        <span class="airight" id="aiLeft"></span>
+      </div>
+      <div class="err" id="aiErr"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Page details</h2>
+      <p class="hint">Live at <span id="liveHost" style="color:var(--mint)"></span> — changes save automatically.</p>
+      <div class="slugrow">
+        <input id="fSlug" type="text" spellcheck="false" autocapitalize="off">
+        <span id="slugSuffix">.sm.int.yt</span>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="fl" for="fName">Display name</label>
+          <input class="tf" id="fName" type="text" maxlength="40" placeholder="John Doe">
+        </div>
+        <div>
+          <label class="fl" for="fAvatar">Avatar emoji</label>
+          <input class="tf" id="fAvatar" type="text" maxlength="8" placeholder="🙂">
+        </div>
+      </div>
+      <label class="fl" for="fHeadline">Headline</label>
+      <input class="tf" id="fHeadline" type="text" maxlength="60" placeholder="Photographer · Kolkata">
+      <label class="fl" for="fBio">Bio</label>
+      <textarea class="tf" id="fBio" maxlength="200" placeholder="Short intro, two sentences max."></textarea>
+      <label class="fl" for="fTheme">Theme</label>
+      <select class="tf" id="fTheme">
+        <option value="midnight">Midnight — dark, mint accent</option>
+        <option value="sunset">Sunset — warm, amber</option>
+        <option value="paper">Paper — light, editorial</option>
+        <option value="forest">Forest — deep green</option>
+        <option value="candy">Candy — playful pink</option>
+        <option value="mono">Mono — high contrast</option>
+      </select>
+    </div>
+
+    <div class="panel">
+      <h2>Links &amp; blocks</h2>
+      <p class="hint">Drag to reorder. Each link is click-tracked.</p>
+      <div id="sections"></div>
+      <div class="addsec">
+        <button type="button" data-add="link">+ Link</button>
+        <button type="button" data-add="socials">+ Socials</button>
+        <button type="button" data-add="text">+ Text</button>
+        <button type="button" data-add="header">+ Heading</button>
+        <button type="button" data-add="embed_video">+ Video</button>
+        <button type="button" data-add="email_capture">+ Email signup</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Danger zone</h2>
+      <p class="hint">Deleting removes your page and frees the name immediately.</p>
+      <button class="btn ghost sm" id="deleteBtn" type="button" style="border-color:rgba(255,123,138,.4);color:#ffb3bc">Delete my page</button>
+    </div>
+  </div>
+
+  <aside class="previewcol">
+    <div class="preview-head">
+      <span class="lbl">Live preview</span>
+      <span class="livepill"><span class="d"></span>Auto-saved</span>
+    </div>
+    <div class="phone">
+      <div class="phone-inner">
+        <div class="notch"></div>
+        <iframe id="previewFrame" title="Page preview"></iframe>
+      </div>
+    </div>
+    <div class="published">
+      <button class="switch" id="pubSwitch" type="button" aria-label="Toggle published"></button>
+      <span id="pubLabel">Published</span>
+    </div>
+    <div class="share">
+      <input id="shareUrl" type="text" readonly>
+      <button class="btn sm" id="copyBtn" type="button">Copy</button>
+    </div>
+  </aside>
+</main>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    page: null,
+    baseDomain: "sm.int.yt",
+    aiEnabled: false,
+    saveTimer: null,
+    previewTimer: null,
+    dirty: false,
+  };
+
+  // ---------- utils ----------
+  function toast(msg, bad) {
+    const el = document.createElement("div");
+    el.className = "toast" + (bad ? " bad" : "");
+    el.textContent = msg;
+    $("toasts").appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+  function show(el, on) { el.classList.toggle("hidden", !on); }
+  async function api(path, opts) {
+    const res = await fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts || {}));
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error((data && data.error) || "Request failed");
+    return data;
+  }
+  const slugOk = (s) => /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(s);
+  const host = () => state.baseDomain === "localhost" ? "" : state.baseDomain;
+
+  function pageUrl(slug) {
+    return state.baseDomain === "localhost"
+      ? location.origin + "/p/" + slug
+      : "https://" + slug + "." + state.baseDomain;
+  }
+
+  // ---------- boot ----------
+  async function boot() {
+    const hash = location.hash || "";
+    const match = hash.match(/token=([A-Za-z0-9_-]+)/);
+    if (match) {
+      history.replaceState(null, "", location.pathname);
+      try {
+        await api("/api/auth/verify", { method: "POST", body: JSON.stringify({ token: match[1] }) });
+      } catch (e) {
+        $("gateTitle").textContent = "Link expired";
+        $("gateText").textContent = e.message + " — request a fresh link from the home page.";
+        return;
+      }
+    }
+    await load();
+  }
+
+  async function load() {
+    let data;
+    try {
+      data = await api("/api/me");
+    } catch (e) {
+      $("gateTitle").textContent = "Something went wrong";
+      $("gateText").textContent = e.message;
+      return;
+    }
+    state.baseDomain = data.base_domain || state.baseDomain;
+    state.aiEnabled = !!data.ai_enabled;
+    $("slugSuffix").textContent = host() ? "." + host() : "";
+
+    if (!data.user) {
+      $("gateTitle").textContent = "Sign in required";
+      $("gateText").innerHTML = 'Get a sign-in link from the <a href="/" style="color:#7ff0c4">home page</a>.';
+      return;
+    }
+    $("whoami").textContent = data.user.email;
+
+    if (!data.page) {
+      show($("gate"), false);
+      show($("editor"), false);
+      show($("claimGate"), true);
+      const pending = localStorage.getItem("smint_claim");
+      if (pending) { $("claimSlug").value = pending; localStorage.removeItem("smint_claim"); }
+      $("claimSlug").focus();
+      return;
+    }
+
+    state.page = data.page;
+    renderEditor();
+    show($("gate"), false);
+    show($("claimGate"), false);
+    show($("editor"), true);
+  }
+
+  // ---------- claim ----------
+  $("claimSlug").addEventListener("input", (ev) => {
+    ev.target.value = ev.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
+  });
+  $("claimBtn").addEventListener("click", async () => {
+    const slug = $("claimSlug").value.trim();
+    const note = $("claimNote");
+    if (!slugOk(slug)) {
+      note.className = "gatenote bad";
+      note.textContent = "Use 2–32 lowercase letters, numbers or hyphens";
+      return;
+    }
+    $("claimBtn").disabled = true;
+    try {
+      await api("/api/page/claim", { method: "POST", body: JSON.stringify({ slug }) });
+      note.className = "gatenote ok";
+      note.textContent = "Claimed! Loading your editor…";
+      await load();
+      if (state.page) {
+        $("aiPrompt").value = "I'm " + (state.page.display_name || slug) + ". ";
+        $("aiPrompt").focus();
+        toast("Name claimed — describe yourself to build the page");
+      }
+    } catch (e) {
+      note.className = "gatenote bad";
+      note.textContent = e.message;
+    } finally {
+      $("claimBtn").disabled = false;
+    }
+  });
+
+  // ---------- editor render ----------
+  function renderEditor() {
+    const p = state.page;
+    $("fSlug").value = p.slug;
+    $("fName").value = p.display_name || "";
+    $("fAvatar").value = p.avatar || "";
+    $("fHeadline").value = p.headline || "";
+    $("fBio").value = p.bio || "";
+    $("fTheme").value = p.theme || "midnight";
+    $("shareUrl").value = pageUrl(p.slug);
+    $("liveHost").textContent = host() ? p.slug + "." + host() : "/p/" + p.slug;
+    $("viewLive").href = pageUrl(p.slug);
+    $("pubSwitch").classList.toggle("on", !!p.published);
+    $("pubLabel").textContent = p.published ? "Published" : "Hidden from visitors";
+    renderSections();
+    refreshPreview();
+  }
+
+  const TYPE_LABEL = {
+    link: "Link", socials: "Socials", text: "Text", header: "Heading",
+    embed_video: "Video", email_capture: "Email signup",
+  };
+
+  function renderSections() {
+    const wrap = $("sections");
+    const p = state.page;
+    if (!p.sections.length) {
+      wrap.innerHTML = '<p class="hint" style="margin:0 0 10px">No blocks yet — add one below or let the AI build them.</p>';
+      return;
+    }
+    wrap.innerHTML = p.sections.map((s, i) => {
+      const needsUrl = s.type === "link" || s.type === "embed_video";
+      const isSocials = s.type === "socials";
+      const bodyField = (s.type === "text" || s.type === "link" || s.type === "email_capture")
+        ? `<textarea data-i="${i}" data-k="body" placeholder="${s.type === "link" ? "Small subtitle (optional)" : "Text"}">${esc(s.body || "")}</textarea>`
+        : "";
+      return `<div class="sec" data-i="${i}">
+        <div class="drag" title="Reorder">⋮⋮</div>
+        <div class="fields">
+          <div class="secrow">
+            <select data-i="${i}" data-k="type">${Object.keys(TYPE_LABEL).map((t) =>
+              `<option value="${t}"${t === s.type ? " selected" : ""}>${TYPE_LABEL[t]}</option>`).join("")}</select>
+            <input data-i="${i}" data-k="title" value="${esc(s.title || "")}" placeholder="Label">
+          </div>
+          ${(needsUrl || isSocials) ? `<input data-i="${i}" data-k="url" value="${esc(s.url || "")}"
+              placeholder="${isSocials ? "Comma-separated profile URLs" : "https://…"}">` : ""}
+          ${bodyField}
+        </div>
+        <div class="acts">
+          <button class="sq" data-act="up" data-i="${i}" title="Move up">↑</button>
+          <button class="sq" data-act="down" data-i="${i}" title="Move down">↓</button>
+          <button class="sq del" data-act="del" data-i="${i}" title="Delete">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // ---------- section interactions ----------
+  $("sections").addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (!el.dataset || el.dataset.k === undefined) return;
+    const i = Number(el.dataset.i);
+    const key = el.dataset.k;
+    state.page.sections[i][key] = el.value;
+    scheduleSave();
+    schedulePreview();
+  });
+
+  $("sections").addEventListener("change", (ev) => {
+    const el = ev.target;
+    if (el.dataset && el.dataset.k === "type") {
+      state.page.sections[Number(el.dataset.i)].type = el.value;
+      renderSections();
+      scheduleSave();
+      schedulePreview();
+    }
+  });
+
+  $("sections").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-act]");
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    const act = btn.dataset.act;
+    const list = state.page.sections;
+    if (act === "del") list.splice(i, 1);
+    if (act === "up" && i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
+    if (act === "down" && i < list.length - 1) list.splice(i + 1, 0, list.splice(i, 1)[0]);
+    renderSections();
+    scheduleSave();
+    schedulePreview();
+  });
+
+  document.querySelectorAll("[data-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const type = btn.dataset.add;
+      state.page.sections.push({
+        id: "s" + Date.now().toString(36),
+        type,
+        title: TYPE_LABEL[type] + (type === "link" ? " title" : ""),
+        body: "",
+        url: type === "socials" ? "https://instagram.com/,https://x.com/" : "",
+        clicks: 0,
+      });
+      renderSections();
+      scheduleSave();
+      schedulePreview();
+    });
+  });
+
+  // ---------- fields ----------
+  ["fName", "fAvatar", "fHeadline", "fBio", "fTheme"].forEach((id) => {
+    $(id).addEventListener("input", () => {
+      state.page.name = undefined;
+      state.page.display_name = $("fName").value;
+      state.page.avatar = $("fAvatar").value;
+      state.page.headline = $("fHeadline").value;
+      state.page.bio = $("fBio").value;
+      state.page.theme = $("fTheme").value;
+      scheduleSave();
+      schedulePreview();
+    });
+  });
+
+  $("fSlug").addEventListener("input", () => {
+    $("fSlug").value = $("fSlug").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
+    state.page.slug = $("fSlug").value;
+    scheduleSave();
+  });
+
+  $("pubSwitch").addEventListener("click", async () => {
+    state.page.published = !state.page.published;
+    $("pubSwitch").classList.toggle("on", state.page.published);
+    $("pubLabel").textContent = state.page.published ? "Published" : "Hidden from visitors";
+    await saveNow();
+    toast(state.page.published ? "Page is live" : "Page hidden");
+  });
+
+  // ---------- save + preview ----------
+  function scheduleSave() {
+    state.dirty = true;
+    clearTimeout(state.saveTimer);
+    state.saveTimer = setTimeout(saveNow, 550);
+  }
+
+  function pageBody() {
+    const p = state.page;
+    return JSON.stringify({
+      slug: p.slug, display_name: p.display_name, headline: p.headline, bio: p.bio,
+      avatar: p.avatar, theme: p.theme, sections: p.sections, published: p.published,
+    });
+  }
+
+  async function saveNow() {
+    clearTimeout(state.saveTimer);
+    if (!state.page) return;
+    try {
+      const data = await api("/api/page", { method: "POST", body: pageBody() });
+      state.page = data.page;
+      state.dirty = false;
+      $("shareUrl").value = pageUrl(data.page.slug);
+      $("liveHost").textContent = host() ? data.page.slug + "." + host() : "/p/" + data.page.slug;
+      $("viewLive").href = pageUrl(data.page.slug);
+    } catch (e) {
+      toast(e.message === "That name is already taken" ? "That name is taken" : e.message, true);
+    }
+  }
+
+  function schedulePreview() {
+    clearTimeout(state.previewTimer);
+    state.previewTimer = setTimeout(refreshPreview, 700);
+  }
+
+  function refreshPreview() {
+    if (!state.page) return;
+    const frame = $("previewFrame");
+    const base = state.baseDomain === "localhost"
+      ? "/p/" + state.page.slug
+      : "https://" + state.page.slug + "." + state.baseDomain;
+    saveNow().then(() => {
+      frame.src = base + "?preview=1&t=" + Date.now();
+    });
+  }
+
+  // ---------- AI ----------
+  $("aiBtn").addEventListener("click", async () => {
+    const prompt = $("aiPrompt").value.trim();
+    const err = $("aiErr");
+    err.classList.remove("show");
+    if (prompt.length < 8) {
+      err.textContent = "Add a few more words about yourself first.";
+      err.classList.add("show");
+      return;
+    }
+    const btn = $("aiBtn");
+    btn.disabled = true;
+    btn.textContent = "Designing your page…";
+    try {
+      const data = await api("/api/ai/generate", {
+        method: "POST",
+        body: JSON.stringify({ prompt, current: {
+          display_name: state.page.display_name, headline: state.page.headline,
+          bio: state.page.bio, theme: state.page.theme, sections: state.page.sections,
+        } }),
+      });
+      const g = data.page;
+      state.page.display_name = g.display_name;
+      state.page.headline = g.headline;
+      state.page.bio = g.bio;
+      state.page.avatar = g.avatar;
+      state.page.theme = g.theme;
+      state.page.sections = g.sections;
+      $("fName").value = g.display_name;
+      $("fHeadline").value = g.headline;
+      $("fBio").value = g.bio;
+      $("fAvatar").value = g.avatar;
+      $("fTheme").value = g.theme;
+      renderSections();
+      await saveNow();
+      refreshPreview();
+      if (data.source === "demo") {
+        toast("Demo page created — add GEMINI_API_KEY for real AI");
+      } else {
+        toast("Page built. Tweak anything you like.");
+      }
+      if (typeof data.remaining === "number") {
+        $("aiLeft").textContent = data.remaining + " AI builds left today";
+      }
+    } catch (e) {
+      err.textContent = e.message;
+      err.classList.add("show");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✨ Generate my page";
+    }
+  });
+
+  // ---------- share / delete / signout ----------
+  $("copyBtn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("shareUrl").value);
+      toast("Link copied");
+    } catch (e) {
+      $("shareUrl").select();
+      document.execCommand("copy");
+      toast("Link copied");
+    }
+  });
+
+  $("deleteBtn").addEventListener("click", async () => {
+    if (!confirm("Delete your page and free the name? This cannot be undone.")) return;
+    try {
+      await api("/api/page", { method: "DELETE" });
+      state.page = null;
+      show($("editor"), false);
+      show($("claimGate"), true);
+      toast("Page deleted");
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $("signoutBtn").addEventListener("click", () => { window.location.href = "/logout"; });
+
+  // warn before losing unsaved edits
+  window.addEventListener("beforeunload", (ev) => {
+    if (state.dirty) { ev.preventDefault(); ev.returnValue = ""; }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
