@@ -280,7 +280,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, {"ok": True, "ai": ai.is_configured(),
                                    "base_domain": BASE_DOMAIN,
                                    "path_mode": PATH_MODE,
-                                   "mail": bool(os.environ.get("RESEND_API_KEY", "").strip())})
+                                   "mail": bool(os.environ.get("RESEND_API_KEY", "").strip()),
+                                   "mail_from": os.environ.get("MAIL_FROM", "").strip() or None})
 
         # tenant subdomain → public page
         slug = slug_from_host(host)
@@ -613,10 +614,13 @@ def send_magic_link(email, link, created):
                        "the server log and shown here for testing.")
 
     if not sender:
-        sender = f"{APP_NAME} <onboarding@resend.dev>"
-        log("[email warning] MAIL_FROM is not set. Falling back to Resend's shared "
-            "test sender, which can only deliver to your own Resend account email. "
-            "Set MAIL_FROM to an address on your verified domain.")
+        log("[email error] MAIL_FROM is not set - refusing to send. Resend's shared "
+            "onboarding@resend.dev sender can ONLY deliver to the address on your own "
+            "Resend account, so real users would silently get nothing.")
+        log("[email hint]  Set MAIL_FROM to an address on the exact domain verified in "
+            "Resend, e.g. 'Smint <login@sm.int.yt>'.")
+        log(f"[magic link fallback] {email}: {link}")
+        return "failed", "Email is not fully configured. Please contact the site owner."
 
     payload = {
         "from": sender,
@@ -659,8 +663,23 @@ def send_magic_link(email, link, created):
             pass
         detail = str(detail)[:300]
         log(f"[email error] {exc.code}: {detail}")
-        log("[email hint] 403/422 usually means the domain is not verified in Resend, "
-            "or the MAIL_FROM address is not on that domain.")
+        if exc.code == 403:
+            if "testing emails" in detail.lower():
+                log("[email hint] You are sending from Resend's shared test sender. Set "
+                    "MAIL_FROM to an address on YOUR verified domain.")
+            else:
+                log("[email hint] 403 usually means the MAIL_FROM domain is not verified "
+                    "in Resend, or does not exactly match the verified domain "
+                    "(sm.int.yt vs updates.sm.int.yt are different domains).")
+        elif exc.code == 422:
+            log("[email hint] 422 usually means an invalid from/to address, or a "
+                "recipient domain Resend refuses.")
+        elif exc.code == 429:
+            log("[email hint] Rate limited or daily quota reached (free tier: "
+                "100/day, 3000/month). Wait for the reset or upgrade the plan.")
+        elif exc.code in (401, 403) and "api key" in detail.lower():
+            log("[email hint] The API key was rejected. Create a new key in Resend and "
+                "update RESEND_API_KEY.")
         # The link is still logged so the operator can help the user manually.
         log(f"[magic link fallback] {email}: {link}")
         return "failed", "We could not send that email. Please try again shortly."

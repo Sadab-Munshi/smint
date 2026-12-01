@@ -122,3 +122,65 @@ Then sign in at `https://sm.int.yt`, claim a name, and generate a page.
   your own terms before opening the site to the public.
 - Back up the database periodically: it's a single file at
   `/var/data/smint.db` on the disk.
+
+---
+
+## Switching from path URLs to subdomain URLs
+
+Right now pages are at `https://sm.int.yt/p/studio` because `PATH_MODE=1`. To get
+`https://studio.sm.int.yt` instead:
+
+### 1. Pick your domain shape
+
+`sm.int.yt` is a **second-level** subdomain, so it needs a **wildcard custom
+domain** in Render:
+
+- Render → **Settings → Custom Domains → Add** `*.sm.int.yt`
+- Then also add `sm.int.yt` (the landing page / dashboard)
+
+`*.sm.int.yt` counts as one custom domain, so two slots total.
+
+### 2. Add the DNS records
+
+| Type | Name | Content | Proxy |
+|---|---|---|---|
+| CNAME | `*` | `smint-xxxx.onrender.com` | DNS only (grey) |
+| CNAME | `_acme-challenge` | `smint-xxxx.onrender.com` | **DNS only** |
+| CNAME | `sm` | `smint-xxxx.onrender.com` | DNS only (grey) |
+
+The `_acme-challenge` record is what lets Render issue the **wildcard TLS
+certificate**. If that record is proxied by Cloudflare (orange cloud), issuance
+fails and every subdomain shows a certificate error.
+
+### 3. Flip the environment variables
+
+Remove the path mode flag and let the app use subdomains:
+
+| Variable | Before | After |
+|---|---|---|
+| `PATH_MODE` | `1` | **delete it** |
+| `BASE_DOMAIN` | `sm.int.yt` | `sm.int.yt` (unchanged) |
+| `PUBLIC_ORIGIN` | `https://sm.int.yt` | `https://sm.int.yt` (unchanged) |
+
+Save → Render redeploys. The startup log should change from:
+
+```
+Page mode: path (/p/<slug>)
+```
+
+to:
+
+```
+Page mode: subdomain (<slug>.sm.int.yt)
+```
+
+### 4. Check it
+
+```bash
+curl -I https://studio.sm.int.yt     # 200 with a valid cert
+curl -I https://sm.int.yt/health     # "path_mode": false
+```
+
+Existing pages move automatically — the slug is the subdomain, nothing to
+migrate. Old `/p/<slug>` links keep working as well, so anything you already
+shared won't break.
