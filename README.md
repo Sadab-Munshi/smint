@@ -53,6 +53,7 @@ Full variable list:
 | `GEMINI_API_KEY` | — | Enables real AI generation |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Any model with structured output |
 | `RESEND_API_KEY` | — | Sends magic-link emails |
+| `.env` file | — | Local dev only — loaded at startup, gitignored, ignored by hosts |
 | `MAIL_FROM` | `Smint <login@sm.int.yt>` | Sender address |
 | `AI_PER_USER_DAILY` | `15` | Per-user AI builds per 24h |
 | `AI_GLOBAL_HOURLY` | `40` | Site-wide AI builds per hour |
@@ -137,6 +138,23 @@ certificate is issued, otherwise validation can loop.
   types from a fixed list, capped string lengths).
 - Everything is re-validated in `ai.sanitize()` — model output is never trusted.
 - Rate limited per user and site-wide before the call is made.
+
+### Sign-in email (Resend)
+
+Only the **domain** needs verifying — recipients never do. The app posts to
+Resend's `/emails` endpoint with `MAIL_FROM` as the sender, so:
+
+1. Verify `sm.int.yt` in Resend (this adds the DKIM/SPF DNS records).
+2. Set `RESEND_API_KEY` and `MAIL_FROM=Smint <login@sm.int.yt>` **in the Render
+   dashboard** — a `.env` file is *not* read by hosts, only by local runs.
+3. `/health` reports `"mail": true` when a key is present.
+
+If `MAIL_FROM` is unset the app falls back to `onboarding@resend.dev`, which can
+**only deliver to your own Resend account address** — fine for a self-test,
+useless for visitors. If sending fails (403/422 = domain not verified, or the
+`MAIL_FROM` address is not on that domain) the API returns `delivery: "failed"`
+and **never** exposes the sign-in link; the link is written to the server log so
+you can help a user manually.
 
 **Privacy note:** on Gemini's free tier, Google may use prompts and responses to
 improve their models. Don't feed it anything confidential, and mention this in

@@ -24,6 +24,37 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(BASE_DIR)
 sys.path.insert(0, BASE_DIR)
 
+
+def load_dotenv():
+    """Load KEY=VALUE pairs from ./.env, for LOCAL development only.
+
+    Must run before any module-level config is read. Real deployments set env
+    vars in the platform dashboard; .env is gitignored and never committed.
+    """
+    path = os.path.join(ROOT_DIR, ".env")
+    if not os.path.isfile(path):
+        return
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                key = key.strip()
+                if key.startswith("export "):
+                    key = key[len("export "):].strip()
+                value = value.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = value
+        print(f"Loaded environment from {path}", flush=True)
+    except OSError as exc:
+        print(f"[warning] could not read .env: {exc}", flush=True)
+
+
+# Load .env before importing local modules: they read config at import time.
+load_dotenv()
+
 import ai  # noqa: E402
 import db  # noqa: E402
 import page_view  # noqa: E402
@@ -248,7 +279,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             return self.json(200, {"ok": True, "ai": ai.is_configured(),
                                    "base_domain": BASE_DOMAIN,
-                                   "path_mode": PATH_MODE})
+                                   "path_mode": PATH_MODE,
+                                   "mail": bool(os.environ.get("RESEND_API_KEY", "").strip())})
 
         # tenant subdomain → public page
         slug = slug_from_host(host)
@@ -420,8 +452,9 @@ class Handler(BaseHTTPRequestHandler):
             "delivery": deliver,
             "message": note,
         }
-        # Dev/no-SMTP convenience only. Never leak the link once email works.
-        if deliver != "email":
+        # Only surface the link when email is genuinely not configured.
+        # If a key IS set but sending failed, the link must never reach the client.
+        if deliver == "dev":
             response["dev_link"] = link
         return self.json(200, response)
 
@@ -561,16 +594,29 @@ class Handler(BaseHTTPRequestHandler):
 # email delivery
 # --------------------------------------------------------------------------- #
 def send_magic_link(email, link, created):
-    """Send via Resend if configured; otherwise fall back to stdout/dev mode."""
+    """Send a magic link through Resend.
+
+    Returns (delivery, message) where delivery is one of:
+      "email"  - Resend accepted it
+      "dev"    - no key configured; link is surfaced for local/testing use
+      "failed" - a key IS configured but delivery failed. Never leak the link.
+    """
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
-    sender = os.environ.get("MAIL_FROM", "Smint <login@sm.int.yt>")
+    sender = os.environ.get("MAIL_FROM", "").strip()
+
     if not api_key:
         log("=" * 68)
         log(f"[magic link] {email}  ({'new user' if created else 'returning'})")
         log(f"  {link}")
         log("=" * 68)
         return "dev", ("Email is not configured, so the sign-in link is printed in "
-                       "the server log and returned here for testing.")
+                       "the server log and shown here for testing.")
+
+    if not sender:
+        sender = f"{APP_NAME} <onboarding@resend.dev>"
+        log("[email warning] MAIL_FROM is not set. Falling back to Resend's shared "
+            "test sender, which can only deliver to your own Resend account email. "
+            "Set MAIL_FROM to an address on your verified domain.")
 
     payload = {
         "from": sender,
@@ -588,8 +634,10 @@ def send_magic_link(email, link, created):
             f'this email.</p></div>'
         ),
     }
+
     import urllib.error
     import urllib.request
+
     req = urllib.request.Request(
         "https://api.resend.com/emails",
         data=json.dumps(payload).encode("utf-8"),
@@ -600,12 +648,26 @@ def send_magic_link(email, link, created):
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             resp.read()
+        log(f"[email] sent to {email}")
         return "email", "Check your inbox for a sign-in link."
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            detail = exc.read().decode("utf-8", "replace")
+            detail = json.loads(detail).get("message") or detail
+        except Exception:  # noqa: BLE001
+            pass
+        detail = str(detail)[:300]
+        log(f"[email error] {exc.code}: {detail}")
+        log("[email hint] 403/422 usually means the domain is not verified in Resend, "
+            "or the MAIL_FROM address is not on that domain.")
+        # The link is still logged so the operator can help the user manually.
+        log(f"[magic link fallback] {email}: {link}")
+        return "failed", "We could not send that email. Please try again shortly."
     except Exception as exc:  # noqa: BLE001
         log(f"[email error] {exc}")
         log(f"[magic link fallback] {email}: {link}")
-        return "dev", ("We could not send email right now, so here is your sign-in "
-                       "link directly.")
+        return "failed", "We could not send that email. Please try again shortly."
 
 
 def main():
@@ -627,8 +689,13 @@ def main():
             "path inside it.")
     log(f"Page mode: {'path (/p/<slug>)' if PATH_MODE else 'subdomain (<slug>.%s)' % BASE_DOMAIN}")
     log(f"Gemini: {'configured' if ai.is_configured() else 'NOT configured (demo mode)'}")
-    if not os.environ.get("RESEND_API_KEY"):
-        log("Email: not configured (magic links print to this log)")
+    if os.environ.get("RESEND_API_KEY"):
+        log(f"Email: Resend configured, sending as {os.environ.get('MAIL_FROM') or '(MAIL_FROM unset)'}")
+        if not os.environ.get("MAIL_FROM"):
+            log("[warning] MAIL_FROM is unset - sign-in emails will only reach the "
+                "Resend account owner. Set it to an address on your verified domain.")
+    else:
+        log("Email: NOT configured (RESEND_API_KEY unset) - magic links print to this log")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
