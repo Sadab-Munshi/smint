@@ -73,6 +73,30 @@ CREATE INDEX IF NOT EXISTS idx_ai_usage ON ai_usage(created_at);
 """
 
 
+def preflight():
+    """Fail early, with an actionable message, if the DB location is unusable."""
+    directory = os.path.dirname(DB_PATH) or "."
+    try:
+        os.makedirs(directory, exist_ok=True)
+    except OSError as exc:
+        raise SystemExit(
+            f"[fatal] cannot create the database directory {directory!r}: {exc}\n"
+            "        Set DB_PATH to a writable location, e.g. DB_PATH=/var/data/smint.db\n"
+            "        and make sure a persistent disk is mounted there."
+        ) from exc
+    probe = os.path.join(directory, ".smint-write-probe")
+    try:
+        with open(probe, "w", encoding="utf-8") as fh:
+            fh.write("ok")
+        os.unlink(probe)
+    except OSError as exc:
+        raise SystemExit(
+            f"[fatal] {directory!r} is not writable: {exc}\n"
+            "        The platform mounts disks with their own ownership; point DB_PATH\n"
+            "        at the disk mount path (e.g. /var/data/smint.db)."
+        ) from exc
+
+
 @contextmanager
 def connect():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -90,6 +114,7 @@ def connect():
 
 
 def init():
+    preflight()
     with connect() as conn:
         conn.executescript(SCHEMA)
 

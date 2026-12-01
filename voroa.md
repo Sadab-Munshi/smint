@@ -63,17 +63,65 @@ email capture. Only the URL shape changes.
 
 ---
 
-## Deploy steps
+## ⚠️ Runtime detection fails — use the Dockerfile
+
+Voroa auto-detects the stack and gets this repo **wrong**: the build log says
+`==> Using Node.js 20`, so it runs `npm start`, which exits immediately →
+*"your service started and then exited repeatedly."*
+
+The repo has no `package.json`; the detector is tripped by the HTML/JS assets.
+Changing only the start command is not enough either — a Node image usually has
+no `python3` on the PATH at all. The repo therefore ships a **Dockerfile**, which
+makes the runtime unambiguous.
+
+### Use the Docker runtime
+
+1. Voroa → your service → **Settings**.
+2. Set **Runtime = Docker** (it builds from `Dockerfile` at the repo root).
+3. **Clear your custom Build Command** — the Dockerfile handles it. A custom
+   build command is also what caused Voroa's warning about dependencies being
+   installed twice.
+4. Leave **Start Command empty** — the image's `CMD` is authoritative.
+
+Then redeploy. Expected log:
+
+```
+==> Building from Dockerfile
+==> Deploying
+==> Your service is live
+```
+
+and the app's own startup lines:
+
+```
+Smint listening on http://0.0.0.0:8000
+Database: /var/data/smint.db
+Page mode: subdomain (<slug>.sm.int.yt)
+Gemini: configured
+```
+
+### If you'd rather stay on the Python runtime
+
+Only works if the image actually ships Python. Set explicitly:
+
+| Setting | Value |
+|---|---|
+| Build command | *(empty)* |
+| Start command | `python3 app/server.py` |
+| `PYTHON_VERSION` env | `3.13.0` |
+
+If it still says `Using Node.js 20`, there is no Python in the image — go back
+to the Docker runtime.
+
+## Non-Docker deploy steps
 
 1. **Push** — the repo is already on GitHub (`Sadab-Munshi/smint`).
 2. **Voroa dashboard → New service → Web service → connect the repo.**
-3. **Runtime:** Python. If it asks, the start command is:
-   ```
-   python3 app/server.py
-   ```
-   and the build command is `pip install -r requirements.txt` (a no-op — there
-   are no dependencies).
+3. **Runtime:** Docker (see above) — otherwise Python with the start command
+   `python3 app/server.py`.
 4. **Attach a persistent disk** and mount it at `/var/data`.
+   **Make sure `DB_PATH` points inside it** — the app now runs a write probe at
+   boot and exits with a clear message if the path is unusable.
    Without this, `smint.db` lives on an ephemeral filesystem and every user's
    page disappears on redeploy.
 5. **Environment variables:**
@@ -103,6 +151,17 @@ email capture. Only the URL shape changes.
    ```
 
 ---
+
+## Container notes
+
+- The image is `python:3.13-slim` + the app. Roughly 130 MB pulled; Voroa's
+  reported 473 MB was mostly the Node toolchain it no longer needs.
+- `DB_PATH` defaults to `/app/data/smint.db` **inside the container**, which is
+  ephemeral. Always override it with a path on the mounted disk.
+- The `CMD` creates the database directory before starting, so a freshly
+  formatted disk works on first boot.
+- `PORT` defaults to 8000 in the image; Voroa injects its own and the app
+  honours it.
 
 ## Memory notes
 

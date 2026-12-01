@@ -63,7 +63,7 @@ Full variable list:
 
 | Host | Free tier viable? | Notes |
 |---|---|---|
-| **Voroa** (Mumbai) | ✅ **Yes** | Free tier includes a persistent disk and no cold starts. See **[voroa.md](voroa.md)**. |
+| **Voroa** (Mumbai) | ✅ **Yes** | Free tier includes a persistent disk and no cold starts. Deploy with the **Docker runtime** — Voroa misdetects this repo as Node. See **[voroa.md](voroa.md)**. |
 | **Render** | ❌ No (needs Starter) | Free plan cannot attach a disk; checklist in [docs/render-checklist.md](docs/render-checklist.md). |
 | **Cloudflare** | ❌ No (for hosting) | Workers run Pyodide (no threads/disk); see [docs/hosting-and-domains.md](docs/hosting-and-domains.md). Cloudflare is still a great DNS layer. |
 
@@ -187,6 +187,7 @@ redirects for pages that actually exist — it can't be used as an open redirect
 ## Layout
 
 ```
+Dockerfile      # python:3.13-slim, used by Voroa (avoids Node misdetection)
 app/
   server.py     # routing, auth, JSON API, Host-header tenant resolution
   db.py         # SQLite schema + queries

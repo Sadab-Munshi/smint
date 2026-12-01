@@ -612,6 +612,11 @@ def main():
     httpd.daemon_threads = True
     log(f"{APP_NAME} listening on http://{host}:{port}")
     log(f"BASE_DOMAIN={BASE_DOMAIN}  (pages at <slug>.{BASE_DOMAIN})")
+    log(f"Database: {db.DB_PATH}")
+    if not os.environ.get("DB_PATH"):
+        log("[warning] DB_PATH not set - using the app directory. On a host with an "
+            "ephemeral filesystem, users and pages are lost on redeploy.")
+    log(f"Page mode: {'path (/p/<slug>)' if PATH_MODE else 'subdomain (<slug>.%s)' % BASE_DOMAIN}")
     log(f"Gemini: {'configured' if ai.is_configured() else 'NOT configured (demo mode)'}")
     if not os.environ.get("RESEND_API_KEY"):
         log("Email: not configured (magic links print to this log)")

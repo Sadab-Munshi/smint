@@ -1,0 +1,16 @@
+.git
+.gitignore
+data/
+*.db
+*.db-wal
+*.db-shm
+docs/
+voroa.md
+README.md
+render.yaml
+shots/
+__pycache__/
+*.py[cod]
+.cache/
+.npm/
+.DS_Store
