@@ -91,6 +91,15 @@ bare domain.
 If you use Cloudflare, set those records to **DNS only** (grey cloud) until the
 certificate is issued, otherwise validation can loop.
 
+> **Hosting on Cloudflare?** Cloudflare can absolutely serve your domain, but it
+> cannot host this app as written — Python Workers run on Pyodide (no threads, no
+> persistent disk) and Containers have ephemeral storage. There is also a
+> certificate catch: `sm.int.yt` is a second-level subdomain, so Cloudflare's
+> free Universal SSL does **not** cover `*.sm.int.yt`. See
+> **[docs/hosting-and-domains.md](docs/hosting-and-domains.md)** for the free
+> setup that keeps `john.sm.int.yt` working, and the options if you want the
+> orange cloud.
+
 **CAA records:** if your domain has any, make sure both
 `letsencrypt.org` and `digicert.com` are allowed for `issuewild`.
 
