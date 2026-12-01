@@ -94,7 +94,7 @@ def social_icon(url):
     return None, None
 
 
-def render_page(page, base_domain, is_preview=False):
+def render_page(page, base_domain, is_preview=False, base_url=None, canonical=None):
     """Return a complete HTML document for a page dict."""
     theme_key = page.get("theme") if page.get("theme") in THEMES else "midnight"
     t = THEMES[theme_key]
@@ -105,7 +105,7 @@ def render_page(page, base_domain, is_preview=False):
     bio = page.get("bio") or ""
     avatar = page.get("avatar") or "🙂"
     sections = page.get("sections") or []
-    base = f"https://{base_domain}"
+    base = (base_url or f"https://{base_domain}").rstrip("/")
 
     cards = []
     for section in sections:
@@ -188,7 +188,8 @@ def render_page(page, base_domain, is_preview=False):
             + '</span><span class="chev" aria-hidden="true">→</span></a>'
         )
 
-    canonical = f"{base}/{slug}" if slug else base
+    if not canonical:
+        canonical = f"{base}/{slug}" if slug else base
     meta_desc = esc(bio or f"{name} on Smint")[:180]
     initials = esc((name or "?")[:1].upper())
 

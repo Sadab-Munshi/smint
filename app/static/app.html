@@ -294,6 +294,7 @@
   const state = {
     page: null,
     baseDomain: "sm.int.yt",
+    pathMode: false,
     aiEnabled: false,
     saveTimer: null,
     previewTimer: null,
@@ -320,9 +321,10 @@
   const host = () => state.baseDomain === "localhost" ? "" : state.baseDomain;
 
   function pageUrl(slug) {
-    return state.baseDomain === "localhost"
-      ? location.origin + "/p/" + slug
-      : "https://" + slug + "." + state.baseDomain;
+    if (state.pathMode || state.baseDomain === "localhost") {
+      return location.origin + "/p/" + slug;
+    }
+    return "https://" + slug + "." + state.baseDomain;
   }
 
   // ---------- boot ----------
@@ -352,8 +354,9 @@
       return;
     }
     state.baseDomain = data.base_domain || state.baseDomain;
+    state.pathMode = !!data.path_mode;
     state.aiEnabled = !!data.ai_enabled;
-    $("slugSuffix").textContent = host() ? "." + host() : "";
+    $("slugSuffix").textContent = (state.pathMode || !host()) ? "/p/" : "." + host();
 
     if (!data.user) {
       $("gateTitle").textContent = "Sign in required";
@@ -420,7 +423,7 @@
     $("fBio").value = p.bio || "";
     $("fTheme").value = p.theme || "midnight";
     $("shareUrl").value = pageUrl(p.slug);
-    $("liveHost").textContent = host() ? p.slug + "." + host() : "/p/" + p.slug;
+    $("liveHost").textContent = (state.pathMode || !host()) ? "/p/" + p.slug : p.slug + "." + host();
     $("viewLive").href = pageUrl(p.slug);
     $("pubSwitch").classList.toggle("on", !!p.published);
     $("pubLabel").textContent = p.published ? "Published" : "Hidden from visitors";
@@ -575,7 +578,7 @@
       state.page = data.page;
       state.dirty = false;
       $("shareUrl").value = pageUrl(data.page.slug);
-      $("liveHost").textContent = host() ? data.page.slug + "." + host() : "/p/" + data.page.slug;
+      $("liveHost").textContent = (state.pathMode || !host()) ? "/p/" + data.page.slug : data.page.slug + "." + host();
       $("viewLive").href = pageUrl(data.page.slug);
     } catch (e) {
       toast(e.message === "That name is already taken" ? "That name is taken" : e.message, true);
@@ -590,7 +593,7 @@
   function refreshPreview() {
     if (!state.page) return;
     const frame = $("previewFrame");
-    const base = state.baseDomain === "localhost"
+    const base = (state.pathMode || state.baseDomain === "localhost")
       ? "/p/" + state.page.slug
       : "https://" + state.page.slug + "." + state.baseDomain;
     saveNow().then(() => {

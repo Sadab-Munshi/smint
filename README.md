@@ -47,6 +47,8 @@ Full variable list:
 | `PORT` | `8000` | Listen port (Render sets this) |
 | `HOST` | `0.0.0.0` | Bind address |
 | `BASE_DOMAIN` | `localhost` | Apex for user subdomains |
+| `PATH_MODE` | off | `1` = serve pages at `/p/<slug>` (for hosts without wildcard domains) |
+| `PUBLIC_ORIGIN` | — | Explicit origin used in links/emails, e.g. `https://sm.int.yt` |
 | `DB_PATH` | `./data/smint.db` | SQLite file — point at a mounted disk |
 | `GEMINI_API_KEY` | — | Enables real AI generation |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Any model with structured output |
@@ -56,6 +58,24 @@ Full variable list:
 | `AI_GLOBAL_HOURLY` | `40` | Site-wide AI builds per hour |
 
 ---
+
+## Hosting options
+
+| Host | Free tier viable? | Notes |
+|---|---|---|
+| **Voroa** (Mumbai) | ✅ **Yes** | Free tier includes a persistent disk and no cold starts. See **[voroa.md](voroa.md)**. |
+| **Render** | ❌ No (needs Starter) | Free plan cannot attach a disk; checklist in [docs/render-checklist.md](docs/render-checklist.md). |
+| **Cloudflare** | ❌ No (for hosting) | Workers run Pyodide (no threads/disk); see [docs/hosting-and-domains.md](docs/hosting-and-domains.md). Cloudflare is still a great DNS layer. |
+
+Two URL shapes are supported with no code change:
+
+```
+subdomain mode   john.sm.int.yt    ← needs a wildcard custom domain + cert
+path mode        sm.int.yt/p/john  ← needs only a normal custom domain
+```
+
+Set `PATH_MODE=1` for the second. Everything else (AI build, editor, themes,
+click tracking, email capture) behaves identically.
 
 ## Deploying to Render
 

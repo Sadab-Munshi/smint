@@ -316,8 +316,9 @@
   fetch("/api/me").then((r) => r.json()).then((data) => {
     if (data.base_domain) {
       state.baseDomain = data.base_domain;
-      $("suffix").textContent = data.base_domain === "localhost"
-        ? "  (local)" : "." + data.base_domain;
+      $("suffix").textContent = data.path_mode
+        ? "  (as a page path)"
+        : (data.base_domain === "localhost" ? "  (local)" : "." + data.base_domain);
     }
     if (data.user) window.location.href = "/app";
   }).catch(() => {});

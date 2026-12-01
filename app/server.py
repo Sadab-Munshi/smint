@@ -29,6 +29,11 @@ import db  # noqa: E402
 import page_view  # noqa: E402
 
 BASE_DOMAIN = os.environ.get("BASE_DOMAIN", "localhost").strip().lower()
+# PATH_MODE=1 serves pages at /p/<slug> instead of <slug>.BASE_DOMAIN.
+# Use it on hosts that cannot attach a wildcard domain.
+PATH_MODE = os.environ.get("PATH_MODE", "").strip().lower() in ("1", "true", "yes", "on")
+# Optional explicit origin for generated links, e.g. https://sm.int.yt
+PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "").strip().rstrip("/")
 APP_NAME = os.environ.get("APP_NAME", "Smint")
 SESSION_COOKIE = "smint_session"
 SESSION_TTL = 60 * 60 * 24 * 30
@@ -82,7 +87,9 @@ def valid_slug(slug):
 
 
 def slug_from_host(host_header):
-    """Return the tenant slug if the Host header is <slug>.<BASE_DOMAIN>."""
+    """Return the tenant slug if the host is <slug>.<BASE_DOMAIN>."""
+    if PATH_MODE:
+        return None
     if not host_header:
         return None
     host = host_header.split(",")[0].strip().lower()
@@ -108,6 +115,14 @@ def rate_limit_magic(email):
         stamps.append(now)
         _magic_locks[email] = stamps
     return True
+
+
+def public_page_url(slug):
+    """Canonical URL for a page, honouring subdomain vs path mode."""
+    if PATH_MODE or not BASE_DOMAIN or BASE_DOMAIN == "localhost":
+        origin = PUBLIC_ORIGIN or ""
+        return f"{origin}/p/{slug}"
+    return f"https://{slug}.{BASE_DOMAIN}"
 
 
 def escape_html(text):
@@ -216,10 +231,17 @@ class Handler(BaseHTTPRequestHandler):
     def doctype(self):
         self.do_GET()
 
+    def effective_host(self):
+        """Behind a CDN/proxy the real tenant host arrives in X-Forwarded-Host."""
+        fwd = self.headers.get("X-Forwarded-Host")
+        if fwd:
+            return fwd.split(",")[0].strip().lower()
+        return (self.headers.get("Host") or "").lower()
+
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
         path = urllib.parse.unquote(parsed.path)
-        host = (self.headers.get("Host") or "").lower()
+        host = self.effective_host()
 
         if path == "/health":
             return self.json(200, {"ok": True, "ai": ai.is_configured(),
@@ -250,13 +272,15 @@ class Handler(BaseHTTPRequestHandler):
             user = self.session()
             if not user:
                 return self.json(200, {"user": None, "ai_enabled": ai.is_configured(),
-                                       "base_domain": BASE_DOMAIN})
+                                       "base_domain": BASE_DOMAIN,
+                                       "path_mode": PATH_MODE})
             page = db.get_page_by_user(user["user_id"])
             return self.json(200, {
                 "user": {"email": user["email"]},
                 "page": self.page_payload(page) if page else None,
                 "ai_enabled": ai.is_configured(),
                 "base_domain": BASE_DOMAIN,
+                "path_mode": PATH_MODE,
                 "ai_remaining": max(0, AI_PER_USER_DAILY - db.ai_usage_count(user["user_id"], 86400)),
             })
 
@@ -310,7 +334,10 @@ class Handler(BaseHTTPRequestHandler):
                 "Want this name?", f"https://{BASE_DOMAIN}"),
                 ctype="text/html; charset=utf-8")
         db.bump_view(slug)
-        self.send(200, page_view.render_page(page, BASE_DOMAIN),
+        base_url = PUBLIC_ORIGIN or (f"https://{BASE_DOMAIN}" if BASE_DOMAIN != "localhost" else "")
+        self.send(200, page_view.render_page(
+            page, BASE_DOMAIN, base_url=base_url,
+            canonical=public_page_url(page["slug"])),
                   ctype="text/html; charset=utf-8",
                   extra={"Cache-Control": "no-cache"})
 
@@ -334,8 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             return None
         payload = dict(page)
         payload.pop("user_id", None)
-        payload["url"] = f"https://{page['slug']}.{BASE_DOMAIN}" if BASE_DOMAIN != "localhost" \
-            else f"/p/{page['slug']}"
+        payload["url"] = public_page_url(page["slug"])
         return payload
 
     # ---------- POST ----------
@@ -375,11 +401,12 @@ class Handler(BaseHTTPRequestHandler):
 
         user, created = db.get_or_create_user(email)
         token = db.create_login_token(user["id"])
-        host = (self.headers.get("Host") or f"{BASE_DOMAIN}").split(",")[0].strip()
+        host = self.effective_host() or f"{BASE_DOMAIN}"
         scheme = self.headers.get("X-Forwarded-Proto", "https").split(",")[0].strip()
         if host.startswith(("localhost", "127.0.0.1")):
             scheme = "http"
-        link = f"{scheme}://{host}/app#token={token}"
+        origin = PUBLIC_ORIGIN or f"{scheme}://{host}"
+        link = f"{origin}/app#token={token}"
 
         deliver, note = send_magic_link(email, link, created)
 
